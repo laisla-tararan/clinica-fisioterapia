@@ -3,7 +3,7 @@ require('dotenv').config();
 const fs = require('fs');
 const path = require('path');
 const express = require('express');
-const mysql = require('mysql2');
+const mysql = require('mysql2/promise');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const crypto = require('crypto');
@@ -28,12 +28,12 @@ const db = mysql.createPool({
     user: process.env.DB_USER,
     password: process.env.DB_PASSWORD,
     database: process.env.DB_NAME,
-    dateString: true
+    dateStrings: true
 })
 
 //Funções Auxiliares
 function mostrar(nome, dados = {}){
-    const arquivo = path.join(__dirname, 'sistema', `${nome}.hmtl`)
+    const arquivo = path.join(__dirname, 'sistema', `${nome}.html`)
     return Mustache.render(fs.readFileSync(arquivo, 'utf8'), dados)
 }
 
@@ -72,8 +72,8 @@ async function excluir(res, tabela, id, volta, motivo){
 }
 
 async function mostrarPlanos(res, req, erro = null){
-    const [planos] = await db.promise().query('SELECT * FROM plano_tratamento')
-    const [listaPacientes] = await db.promise().query('SELECT id, nome FROM paciente')
+    const [planos] = await db.query('SELECT * FROM plano_tratamento')
+    const [listaPacientes] = await db.query('SELECT id, nome FROM paciente')
     const editar = planos.find((plano) => String(plano.id) === req.query.editar)
 
     const pacientes = listaPacientes.map((paciente) => ({
@@ -96,7 +96,7 @@ app.get('/', (req, res) => res.send(mostrar('login')))
 
 app.post('/login', async (req, res) => {
     const {email, senha} = req.body
-    const [usuarios] = await db.promise().query('SELECT * FROM usuario WHERE email = ?', [email])
+    const [usuarios] = await db.query('SELECT * FROM usuario WHERE email = ?', [email])
     const usuario = usuarios[0]
 
     //Erro de Login
@@ -136,23 +136,30 @@ app.get('/principal', (req, res) => {
 
 //Lógica de Pacientes
 app.get('/pacientes', async (req, res) => {
-    const busca = req.query.busca
-    const [lista] = await db.query('SELECT * FROM paciente WHERE nome LIKE ?', [`%${busca}%`])
+    const busca = req.query.busca || '';
+
+    const [lista] = await db.query(
+        'SELECT * FROM paciente WHERE nome LIKE ?',
+        [`%${busca}%`]
+    );
+
     const pacientes = lista.map((paciente) => ({
         ...paciente,
         cpf: descriptografar(paciente.cpf)
-    }))
+    }));
 
-    const editar = pacientes.find((paciente) => String(paciente.id) === req.query.editar)
+    const editar = pacientes.find(
+        paciente => String(paciente.id) === req.query.editar
+    );
 
     res.send(mostrar('pacientes', {
-        busca, 
+        busca,
         pacientes,
         editando: Boolean(editar),
         acao: editar ? `/pacientes/${editar.id}` : '/pacientes',
         form: editar || {}
-    }))
-})
+    }));
+});
 
 app.post('/pacientes', async (req, res) => {
     const {nome, cpf, telefone, email} = req.body
@@ -265,4 +272,4 @@ app.delete('/agendamentos/:id', async (req, res) => {
 })
 
 const porta = process.env.PORT || 3000
-app.listen(porta, () => console.log(`Oficina rodando em http://localhost:${porta}`))
+app.listen(porta, () => console.log(`Clínica rodando em http://localhost:${porta}`))
