@@ -16,9 +16,9 @@ app.use(express.urlencoded({ extended: false }));
 app.use(cookieParser());
 
 app.use((req, res, next) => {
-    const metodo = String(req.method).toUpperCase();
+    const metodo = String(req.body?._method || req.method).toUpperCase();
     if (req.method === 'POST' && ['PUT', 'DELETE'].includes(metodo)) {
-        req.method = metodo
+        req.method = metodo;
     }
     next();
 });
@@ -56,18 +56,25 @@ function descriptografar(texto){
     return decifra.update(texto, 'hex', 'utf8') + decifra.final('utf8')
 }
 
-async function excluir(res, tabela, id, volta, motivo){
+async function excluir(res, tabela, id, volta, motivo) {
     try {
-        await db.query(`DELETE FROM ${tabela} WHERE id = ?`, [id])
-        res.redirect(volta)
+        await db.query(
+            `DELETE FROM ${tabela} WHERE id = ?`,
+            [id]
+        );
+        res.redirect(volta);
     } catch (erro) {
         if (erro.code === 'ER_ROW_IS_REFERENCED_2') {
-            res.status(409).send(
-                `<p> Não foi possível excluir: ${motivo}</p><p><a href="${volta}">Voltar</a></p>`
-            )
+            return res.status(409).send(
+                `<p>Não foi possível excluir: ${motivo}</p>
+                 <p><a href="${volta}">Voltar</a></p>`
+            );
         }
-        console.error(erro)
-        res.status(500).send(`<p>Erro ao excluir.</p><p><a href="${volta}">Voltar</a></p>`)
+        console.error(erro);
+        return res.status(500).send(
+            `<p>Erro ao excluir.</p>
+             <p><a href="${volta}">Voltar</a></p>`
+        );
     }
 }
 
@@ -180,7 +187,7 @@ app.put('/pacientes/:id', async (req, res) => {
 app.delete('/pacientes/:id', async (req, res) => {
     await excluir(
         res, 
-        'pacientes',
+        'paciente',
         req.params.id,
         '/pacientes',
         'O paciente está vinculado a um plano de tratamento'
@@ -217,7 +224,7 @@ app.put('/planos/:id', async (req, res) => {
 app.delete('/planos/:id', async (req, res) => {
     await excluir(
         res, 
-        'planos',
+        'plano',
         req.params.id,
         '/planos',
         'O plano já possui agendamentos.'
@@ -259,15 +266,14 @@ app.post('/agendamentos', async (req, res) => {
 app.put('/agendamentos/:id', async (req, res) => {
     await db.query(
         'UPDATE agendamento SET data_agendamento = ? WHERE id = ?',
-        [req.body.data_agendamento.replace(' ', 'T'), req.params.id]
-    )
-
-    res.redirect('/agendamentos')
-})
+        [req.body.data_agendamento.replace('T', ' '), req.params.id]
+    );
+    res.redirect('/agendamentos');
+});
 
 app.delete('/agendamentos/:id', async (req, res) => {
   await excluir(
-    res, 'agendamentos', req.params.id, '/agendamentos', 'O agendamento não pode ser excluído.'
+    res, 'agendamento', req.params.id, '/agendamentos', 'O agendamento não pode ser excluído.'
   )
 })
 
