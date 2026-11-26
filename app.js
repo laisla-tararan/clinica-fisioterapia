@@ -78,24 +78,44 @@ async function excluir(res, tabela, id, volta, motivo) {
     }
 }
 
-async function mostrarPlanos(res, req, erro = null){
-    const [planos] = await db.query('SELECT * FROM plano_tratamento')
-    const [listaPacientes] = await db.query('SELECT id, nome FROM paciente')
-    const editar = planos.find((plano) => String(plano.id) === req.query.editar)
+async function mostrarPlanos(res, req, erro = null) {
+    const [planos] = await db.query(`
+        SELECT
+            plano_tratamento.*,
+            paciente.nome AS paciente_nome
+        FROM plano_tratamento
+        JOIN paciente
+            ON paciente.id = plano_tratamento.paciente_id
+        ORDER BY plano_tratamento.id
+    `);
+
+    const [listaPacientes] = await db.query(
+        'SELECT id, nome FROM paciente'
+    );
+
+    const editar = planos.find(
+        plano => String(plano.id) === req.query.editar
+    );
 
     const pacientes = listaPacientes.map((paciente) => ({
         ...paciente,
-        selecionado: editar && paciente.id === editar.paciente_id ? 'selected' : ''
-    }))
+        selecionado:
+            editar &&
+            paciente.id === editar.paciente_id
+                ? 'selected'
+                : ''
+    }));
 
     res.send(mostrar('planos', {
-        planos, 
+        planos,
         pacientes,
         erro,
         editando: Boolean(editar),
-        acao: editar ? `/planos/${editar.id}` : '/planos',
+        acao: editar
+            ? `/planos/${editar.id}`
+            : '/planos',
         form: editar || {}
-    }))
+    }));
 }
 
 // Login
@@ -163,7 +183,9 @@ app.get('/pacientes', async (req, res) => {
         busca,
         pacientes,
         editando: Boolean(editar),
-        acao: editar ? `/pacientes/${editar.id}` : '/pacientes',
+        acao: editar
+            ? `/pacientes/${editar.id}`
+            : '/pacientes',
         form: editar || {}
     }));
 });
@@ -186,12 +208,12 @@ app.put('/pacientes/:id', async (req, res) => {
 
 app.delete('/pacientes/:id', async (req, res) => {
     await excluir(
-        res, 
+        res,
         'paciente',
         req.params.id,
         '/pacientes',
         'O paciente está vinculado a um plano de tratamento'
-    )
+    );
 })
 
 //Lógica de Planos de Tratamento
@@ -223,13 +245,13 @@ app.put('/planos/:id', async (req, res) => {
 
 app.delete('/planos/:id', async (req, res) => {
     await excluir(
-        res, 
-        'plano',
+        res,
+        'plano_tratamento',
         req.params.id,
         '/planos',
         'O plano já possui agendamentos.'
-    )
-})
+    );
+});
 
 //Lógica de Agendamentos
 app.get('/agendamentos', async (req, res) => {
@@ -247,16 +269,24 @@ app.get('/agendamentos', async (req, res) => {
 })
 
 app.post('/agendamentos', async (req, res) => {
-    const { plano_id, data_agendamento } = req.body;
+    const {
+        plano_id,
+        data_agendamento
+    } = req.body;
 
     if (!plano_id || !data_agendamento) {
-        return res.status(400).send('Plano e data são obrigatórios.');
+        return res.status(400).send(
+            'Plano e data são obrigatórios.'
+        );
     }
 
-    const dataMysql = data_agendamento.replace('T', ' ');
+    const dataMysql =
+        data_agendamento.replace('T', ' ');
 
     await db.query(
-        'INSERT INTO agendamento (plano_id, data_agendamento) VALUES (?, ?)',
+        `INSERT INTO agendamento
+        (plano_id, data_agendamento)
+        VALUES (?, ?)`,
         [plano_id, dataMysql]
     );
 
@@ -264,18 +294,28 @@ app.post('/agendamentos', async (req, res) => {
 });
 
 app.put('/agendamentos/:id', async (req, res) => {
+    const dataMysql =
+        req.body.data_agendamento.replace('T', ' ');
+
     await db.query(
-        'UPDATE agendamento SET data_agendamento = ? WHERE id = ?',
-        [req.body.data_agendamento.replace('T', ' '), req.params.id]
+        `UPDATE agendamento
+         SET data_agendamento = ?
+         WHERE id = ?`,
+        [dataMysql, req.params.id]
     );
+
     res.redirect('/agendamentos');
 });
 
 app.delete('/agendamentos/:id', async (req, res) => {
-  await excluir(
-    res, 'agendamento', req.params.id, '/agendamentos', 'O agendamento não pode ser excluído.'
-  )
-})
+    await excluir(
+        res,
+        'agendamento',
+        req.params.id,
+        '/agendamentos',
+        'O agendamento não pode ser excluído.'
+    );
+});
 
 const porta = process.env.PORT || 3000
 app.listen(porta, () => console.log(`Clínica rodando em http://localhost:${porta}`))

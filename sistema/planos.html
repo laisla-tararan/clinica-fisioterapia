@@ -22,7 +22,7 @@
             <td>{{diagnostico}}</td>
             <td>{{objetivo}}</td>
             <td>{{qtd_sessoes}}</td>
-            <td>{{paciente_id}}</td>
+            <td>{{paciente_nome}}</td>
             <td>
                 <a href="/planos?editar={{id}}">Editar</a>
                 <form method="POST" action="/planos/{{id}}">
@@ -33,7 +33,7 @@
         </tr>
         {{/planos}}
     </table>
-    <h2>{{#editando}}Editar{{/editando}}{{^editando}}Cadastrar{{/editando}} Veículo</h2>
+    <h2>{{#editando}}Editar{{/editando}}{{^editando}}Cadastrar{{/editando}} Plano de Tratamento</h2>
     <form action="{{acao}}" method="POST">
         {{#editando}}
         <input type="hidden" name="_method" value="PUT" />
@@ -45,8 +45,8 @@
             {{/pacientes}}
         </select>
         <input type="text" name="diagnostico" placeholder="Diagnóstico" value="{{form.diagnostico}}" required />
-        <input type="text" name="objetivo" placeholder="Objetivo" value="{{form.objetivo}}"/>
-        <input type="number" name="qtd_sessoes" placeholder="Quantidade de Sessões" value="{{form.qtd_sessoes}}"/>
+        <input type="text" name="objetivo" placeholder="Objetivo" value="{{form.objetivo}}" required/>
+        <input type="number" name="qtd_sessoes" placeholder="Quantidade de Sessões" value="{{form.qtd_sessoes}}" required/>
         <button type="submit">{{#editando}}Salvar{{/editando}}{{^editando}}Cadastrar{{/editando}}</button>
     </form>
     <p>{{erro}}</p>
