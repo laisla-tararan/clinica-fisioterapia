@@ -56,7 +56,7 @@ function descriptografar(texto){
     return decifra.update(texto, 'hex', 'utf8') + decifra.final('utf8')
 }
 
-async function excluir(res, tablea, id, volta, motivo){
+async function excluir(res, tabela, id, volta, motivo){
     try {
         await db.query(`DELETE FROM ${tabela} WHERE id = ?`, [id])
         res.redirect(volta)
@@ -219,13 +219,13 @@ app.delete('/planos/:id', async (req, res) => {
 
 //Lógica de Agendamentos
 app.get('/agendamentos', async (req, res) => {
-    const [lista] = await db.query('SELECT agendamento.*, plano_tratamento.diagnostico, plano_tratamento.objetivo, pacientes.nome AS paciente_nome FROM agendamento JOIN plano_tratamento ON plano_tratamento.id = agendamento.plano_id JOIN paciente on paciente.id = plano_tratamento.paciente_id ORDER BY agendamento.data_agendamento')
+    const [lista] = await db.query('SELECT agendamento.*, plano_tratamento.diagnostico, plano_tratamento.objetivo, paciente.nome AS paciente_nome FROM agendamento JOIN plano_tratamento ON plano_tratamento.id = agendamento.plano_id JOIN paciente on paciente.id = plano_tratamento.paciente_id ORDER BY agendamento.data_agendamento')
 
     const [planos] = await db.query('SELECT * FROM plano_tratamento')
 
     const agendamentos = lista.map((a) => ({
         ...a,
-        data_br: new Date(a.data_agendamento).toLocaleDateString('pt-BR'),
+        data_br: new Date(a.data_agendamento).toLocaleString('pt-BR'),
         data_input: (a.data_agendamento || '').slice(0,16).replace(' ', 'T')
     }))
 
@@ -233,15 +233,21 @@ app.get('/agendamentos', async (req, res) => {
 })
 
 app.post('/agendamentos', async (req, res) => {
-  const { plano_id, data_agendamento } = req.body
+    const { plano_id, data_agendamento } = req.body;
 
-  await db.query(
-    'INSERT INTO agendamento (plano_id, data_agendamento) VALUE (?, ?, ?)',
-    [plano_id, data_agendamento.replace(' ', 'T')]
-  )
+    if (!plano_id || !data_agendamento) {
+        return res.status(400).send('Plano e data são obrigatórios.');
+    }
 
-  res.redirect('/agendamentos')
-})
+    const dataMysql = data_agendamento.replace('T', ' ');
+
+    await db.query(
+        'INSERT INTO agendamento (plano_id, data_agendamento) VALUES (?, ?)',
+        [plano_id, dataMysql]
+    );
+
+    res.redirect('/agendamentos');
+});
 
 app.put('/agendamentos/:id', async (req, res) => {
     await db.query(

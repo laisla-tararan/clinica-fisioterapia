@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Clínica de Fisioterapia - Planos de Tratamento</title>
+</head>
+<body>
+    <h1>Veículos</h1>
+    <p><a href="/principal">Voltar</a></p>
+
+    <table border="1">
+        <tr>
+            <th>Diagnóstico</th>
+            <th>Objetivo</th>
+            <th>Quantidade de Sessões</th>
+            <th>Paciente</th>
+            <th></th>
+        </tr>
+        {{#planos}}
+        <tr>
+            <td>{{diagnostico}}</td>
+            <td>{{objetivo}}</td>
+            <td>{{qtd_sessoes}}</td>
+            <td>{{paciente_id}}</td>
+            <td>
+                <a href="/planos?editar={{id}}">Editar</a>
+                <form method="POST" action="/planos/{{id}}">
+                    <input type="hidden" name="_method" value="DELETE">
+                    <button>Excluir</button>
+                </form>
+            </td>
+        </tr>
+        {{/planos}}
+    </table>
+    <h2>{{#editando}}Editar{{/editando}}{{^editando}}Cadastrar{{/editando}} Veículo</h2>
+    <form action="{{acao}}" method="POST">
+        {{#editando}}
+        <input type="hidden" name="_method" value="PUT" />
+        {{/editando}}
+        <select name="paciente_id" required>
+            <option value="">Selecione o paciente</option>
+            {{#pacientes}}
+            <option value="{{id}}" {{selecionado}}>{{nome}}</option>
+            {{/pacientes}}
+        </select>
+        <input type="text" name="diagnostico" placeholder="Diagnóstico" value="{{form.diagnostico}}" required />
+        <input type="text" name="objetivo" placeholder="Objetivo" value="{{form.objetivo}}"/>
+        <input type="number" name="qtd_sessoes" placeholder="Quantidade de Sessões" value="{{form.qtd_sessoes}}"/>
+        <button type="submit">{{#editando}}Salvar{{/editando}}{{^editando}}Cadastrar{{/editando}}</button>
+    </form>
+    <p>{{erro}}</p>
+</body>
+</html>
